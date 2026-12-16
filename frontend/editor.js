@@ -23,12 +23,20 @@ function layoutSvg(text, glyphs, settings, colours, fontFace) {
 }
 
 // Text rendered in one of the similar (real) fonts; the font is embedded so SVG/PNG exports are self-contained.
+const fontB64 = {};
+async function fontData(file) {
+  fontB64[file] ??= fetch("/fonts/" + file).then((r) => r.arrayBuffer()).then((buf) => {
+    let bin = ""; new Uint8Array(buf).forEach((b) => (bin += String.fromCharCode(b)));
+    return btoa(bin);
+  });
+  return fontB64[file];
+}
+
 async function fontSvg(text, font, colours) {
-  const buf = await (await fetch("/fonts/" + font.file)).arrayBuffer();
-  let bin = ""; new Uint8Array(buf).forEach((b) => (bin += String.fromCharCode(b)));
+  const b64 = await fontData(font.file);
   const lines = text.split("\n"), size = 200, w = 2400, h = lines.length * size * 1.3 + 100;
   const tspans = lines.map((l, i) => `<tspan x="50" y="${150 + i * size * 1.3}">${l.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</tspan>`).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><style>@font-face{font-family:F;src:url(data:font/ttf;base64,${btoa(bin)})}</style>` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><style>@font-face{font-family:F;src:url(data:font/ttf;base64,${b64})}</style>` +
     `<rect width="100%" height="100%" fill="${colours.bg}"/><text font-family="F" font-size="${size}" fill="${colours.ink}">${tspans}</text></svg>`;
 }
 
@@ -46,15 +54,18 @@ function exportPng(svg) {
   });
 }
 
-async function currentSvg() {
+async function currentSvg(font = state.font) {
   const colours = { ink: state.ink, bg: state.bg }, text = $("text").value || " ";
-  if (state.font) return fontSvg(text, state.font, colours);
+  if (font) return fontSvg(text, font, colours);
   return layoutSvg(text, state.data.glyphs, state.data.settings, colours);
 }
 
-async function render() {
+let renderId = 0;
+// font: preview override (hover); newest call wins so slow font loads never overwrite a later render.
+async function render(font = state.font) {
   if (!state.data) return;
-  $("preview").innerHTML = await currentSvg();
+  const id = ++renderId, svg = await currentSvg(font);
+  if (id === renderId) $("preview").innerHTML = svg;
 }
 
 function download(blob, name) {
@@ -99,6 +110,9 @@ function renderSide(d) {
     const li = document.createElement("li");
     li.textContent = `${f.name} — ${(f.score * 100).toFixed(0)}% match`;
     li.onclick = () => { state.font = f; modeTabs(); render(); };
+    li.onmouseenter = () => render(f);
+    li.onmouseleave = () => render();
+    fontData(f.file);  // warm the cache so hover preview is instant
     $("fonts").append(li);
   });
   modeTabs();
@@ -135,6 +149,6 @@ $("file").onchange = async (e) => {
     $("work").hidden = false; renderSide(d); render();
   } catch (err) { status.className = "error"; status.textContent = "Upload failed: " + err.message; }
 };
-$("text").oninput = render;
+$("text").oninput = () => render();
 $("export-svg").onclick = async () => download(new Blob([await currentSvg()], { type: "image/svg+xml" }), "text.svg");
 $("export-png").onclick = async () => download(await exportPng(await currentSvg()), "text.png");
