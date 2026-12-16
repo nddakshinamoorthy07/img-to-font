@@ -10,12 +10,13 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
-from backend.letters import ALPHABET, FONT_DIR
+from backend.letters import ALPHABET, FONT_DIR, _norm, _tight
 from backend.tracing import measure
 
 CAP = 700  # cap height in glyph units; baseline at y=0, y-down
 FULL = ALPHABET + ".,!?-'\""
 SAMPLE = "HAMBURGEFONTS"
+SAMPLE_CHARS = ALPHABET
 SCALES = {"weight": 0.3, "slant": 15.0, "width": 0.5}
 
 
@@ -42,11 +43,43 @@ def _score(a, b):
     return 1 / (1 + math.sqrt(sum(((a[k] - b[k]) / s) ** 2 for k, s in SCALES.items())))
 
 
-def rank_similar(metrics: dict) -> dict[str, list[dict]]:
+@functools.lru_cache(maxsize=None)
+def _templates(file):
+    """char -> (stretched blurred template, aspect w/h) for a bundled font."""
+    font = ImageFont.truetype(os.path.join(FONT_DIR, file), 96)
+    out = {}
+    for ch in SAMPLE_CHARS:
+        img = Image.new("L", (260, 300), 0)
+        ImageDraw.Draw(img).text((40, 200), ch, font=font, fill=255, anchor="ls")
+        m = np.array(img) > 127
+        if m.any():
+            c = _tight(m.astype(np.uint8) * 255)
+            out[ch] = (_norm(c), c.shape[1] / c.shape[0])
+    return out
+
+
+def _shape_score(masks, file):
+    """Mean letter-shape similarity (0..1) between the image's letters and the same letters in a font."""
+    tpl, sims = _templates(file), []
+    for ch, m in masks.items():
+        if ch not in tpl:
+            continue
+        t, asp = tpl[ch]
+        q = _norm(m)
+        iou = np.minimum(t, q).sum() / max(np.maximum(t, q).sum(), 1e-6)
+        sims.append(max(0.0, iou - 0.5 * abs(math.log(asp / (m.shape[1] / m.shape[0])))))
+    return float(np.mean(sims)) if sims else None
+
+
+def rank_similar(metrics: dict, masks: dict | None = None) -> dict[str, list[dict]]:
+    """Per category, fonts best first. With `masks` (the image's letters) ranking is mostly letter-shape; else metrics only."""
     out = {}
     for f in load_catalog():
-        out.setdefault(f["category"], []).append(
-            {"name": f["name"], "file": f["file"], "score": _score(metrics, f["metrics"])})
+        score = _score(metrics, f["metrics"])
+        shape = _shape_score(masks, f["file"]) if masks else None
+        if shape is not None:
+            score = 0.75 * shape + 0.25 * score
+        out.setdefault(f["category"], []).append({"name": f["name"], "file": f["file"], "score": float(score)})
     return {c: sorted(v, key=lambda e: -e["score"]) for c, v in out.items()}
 
 

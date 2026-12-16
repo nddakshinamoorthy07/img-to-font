@@ -1,14 +1,186 @@
 {
-  "AbrilFatface-Regular.ttf": ["Abril Fatface", "display"],
-  "Anton-Regular.ttf": ["Anton", "display"],
-  "Bangers-Regular.ttf": ["Bangers", "display"],
-  "BebasNeue-Regular.ttf": ["Bebas Neue", "display"],
-  "CourierPrime-Regular.ttf": ["Courier Prime", "mono"],
-  "CrimsonText-Regular.ttf": ["Crimson Text", "serif"],
-  "IndieFlower-Regular.ttf": ["Indie Flower", "handwritten"],
-  "Lato-Bold.ttf": ["Lato Bold", "sans"],
-  "Lato-Italic.ttf": ["Lato Italic", "sans"],
-  "Lato-Regular.ttf": ["Lato", "sans"],
-  "Lobster-Regular.ttf": ["Lobster", "script"],
-  "Pacifico-Regular.ttf": ["Pacifico", "script"]
+  "AbrilFatface-Regular.ttf": [
+    "Abril Fatface",
+    "display"
+  ],
+  "AlfaSlabOne-Regular.ttf": [
+    "Alfa Slab One",
+    "display"
+  ],
+  "Anton-Regular.ttf": [
+    "Anton",
+    "display"
+  ],
+  "Arvo-Regular.ttf": [
+    "Arvo",
+    "slab"
+  ],
+  "Bangers-Regular.ttf": [
+    "Bangers",
+    "display"
+  ],
+  "BebasNeue-Regular.ttf": [
+    "Bebas Neue",
+    "display"
+  ],
+  "Bungee-Regular.ttf": [
+    "Bungee",
+    "display"
+  ],
+  "Cardo-Regular.ttf": [
+    "Cardo",
+    "serif"
+  ],
+  "Caveat.ttf": [
+    "Caveat",
+    "handwritten"
+  ],
+  "Cinzel.ttf": [
+    "Cinzel",
+    "display"
+  ],
+  "CourierPrime-Regular.ttf": [
+    "Courier Prime",
+    "mono"
+  ],
+  "CrimsonText-Regular.ttf": [
+    "Crimson Text",
+    "serif"
+  ],
+  "DancingScript.ttf": [
+    "Dancing Script",
+    "script"
+  ],
+  "GloriaHallelujah.ttf": [
+    "Gloria Hallelujah",
+    "handwritten"
+  ],
+  "GreatVibes-Regular.ttf": [
+    "Great Vibes",
+    "script"
+  ],
+  "IndieFlower-Regular.ttf": [
+    "Indie Flower",
+    "handwritten"
+  ],
+  "JosefinSans.ttf": [
+    "Josefin Sans",
+    "sans"
+  ],
+  "Kalam-Regular.ttf": [
+    "Kalam",
+    "handwritten"
+  ],
+  "KaushanScript-Regular.ttf": [
+    "Kaushan Script",
+    "script"
+  ],
+  "Lato-Bold.ttf": [
+    "Lato Bold",
+    "sans"
+  ],
+  "Lato-Italic.ttf": [
+    "Lato Italic",
+    "sans"
+  ],
+  "Lato-Regular.ttf": [
+    "Lato",
+    "sans"
+  ],
+  "LilitaOne-Regular.ttf": [
+    "Lilita One",
+    "display"
+  ],
+  "Lobster-Regular.ttf": [
+    "Lobster",
+    "script"
+  ],
+  "Lora.ttf": [
+    "Lora",
+    "serif"
+  ],
+  "Montserrat.ttf": [
+    "Montserrat",
+    "sans"
+  ],
+  "Nunito.ttf": [
+    "Nunito",
+    "sans"
+  ],
+  "OldStandard-Regular.ttf": [
+    "Old Standard",
+    "serif"
+  ],
+  "Oswald.ttf": [
+    "Oswald",
+    "display"
+  ],
+  "Pacifico-Regular.ttf": [
+    "Pacifico",
+    "script"
+  ],
+  "PatrickHand-Regular.ttf": [
+    "Patrick Hand",
+    "handwritten"
+  ],
+  "PlayfairDisplay.ttf": [
+    "Playfair Display",
+    "serif"
+  ],
+  "Poppins-Bold.ttf": [
+    "Poppins Bold",
+    "sans"
+  ],
+  "Poppins-Regular.ttf": [
+    "Poppins",
+    "sans"
+  ],
+  "PressStart2P-Regular.ttf": [
+    "Press Start 2P",
+    "display"
+  ],
+  "Quicksand.ttf": [
+    "Quicksand",
+    "sans"
+  ],
+  "Raleway.ttf": [
+    "Raleway",
+    "sans"
+  ],
+  "Righteous-Regular.ttf": [
+    "Righteous",
+    "display"
+  ],
+  "RobotoMono.ttf": [
+    "Roboto Mono",
+    "mono"
+  ],
+  "Sacramento-Regular.ttf": [
+    "Sacramento",
+    "script"
+  ],
+  "ShadowsIntoLight.ttf": [
+    "Shadows Into Light",
+    "handwritten"
+  ],
+  "SpaceMono-Regular.ttf": [
+    "Space Mono",
+    "mono"
+  ],
+  "Staatliches-Regular.ttf": [
+    "Staatliches",
+    "display"
+  ],
+  "VT323-Regular.ttf": [
+    "VT323",
+    "mono"
+  ],
+  "Vollkorn.ttf": [
+    "Vollkorn",
+    "serif"
+  ],
+  "ZillaSlab-Regular.ttf": [
+    "Zilla Slab",
+    "slab"
+  ]
 }

@@ -64,6 +64,7 @@ let renderId = 0;
 // font: preview override (hover); newest call wins so slow font loads never overwrite a later render.
 async function render(font = state.font) {
   if (!state.data) return;
+  updateSamples();
   const id = ++renderId, svg = await currentSvg(font);
   if (id === renderId) $("preview").innerHTML = svg;
 }
@@ -105,17 +106,31 @@ function renderSide(d) {
     b.onclick = () => { state.cat = c; renderSide(d); };
     $("cats").append(b);
   });
+  // @font-face for every similar font so each card can show the user's text in it
+  const ff = $("ff") || document.head.appendChild(Object.assign(document.createElement("style"), { id: "ff" }));
+  ff.textContent = Object.values(d.similar || {}).flat()
+    .map((f) => `@font-face{font-family:"${f.file}";src:url(/fonts/${f.file})}`).join("");
   $("fonts").innerHTML = "";
   (d.similar?.[state.cat] || []).forEach((f) => {
-    const li = document.createElement("li");
-    li.textContent = `${f.name} — ${(f.score * 100).toFixed(0)}% match`;
-    li.onclick = () => { state.font = f; modeTabs(); render(); };
-    li.onmouseenter = () => render(f);
-    li.onmouseleave = () => render();
+    const card = document.createElement("div");
+    card.className = "card" + (state.font?.file === f.file ? " on" : "");
+    card.innerHTML = `<div class="meta"><b></b><span>${(f.score * 100).toFixed(0)}% match</span></div><div class="sample" style="font-family:'${f.file}'"></div>`;
+    card.querySelector("b").textContent = f.name;
+    card.onclick = () => { state.font = f; renderSide(d); render(); };
+    card.onmouseenter = () => render(f);
+    card.onmouseleave = () => render();
     fontData(f.file);  // warm the cache so hover preview is instant
-    $("fonts").append(li);
+    $("fonts").append(card);
   });
+  updateSamples();
   modeTabs();
+}
+
+function updateSamples() {
+  const t = ($("text").value.split("\n")[0] || "Aa").slice(0, 28);
+  document.querySelectorAll("#fonts .sample").forEach((el) => {
+    el.textContent = t; el.style.color = state.ink; el.style.background = state.bg;
+  });
 }
 
 function modeTabs() {
@@ -126,7 +141,7 @@ function modeTabs() {
     if (f === null && !state.data.glyphs) return;
     const b = document.createElement("button");
     b.textContent = label; b.className = state.font === f ? "on" : "";
-    b.onclick = () => { state.font = f; modeTabs(); render(); };
+    b.onclick = () => { state.font = f; modeTabs(); renderSide(state.data); render(); };
     box.append(b);
   });
 }

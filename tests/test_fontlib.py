@@ -53,3 +53,25 @@ def test_borrow_slant_applied():
                       - sum(x for x, y in p if y > -100) / sum(1 for x, y in p if y > -100))(
         pts(borrow_glyph("I", f, {**f["metrics"], "slant": s})["path"]))
     assert lean(f["metrics"]["slant"] + 15) - lean(f["metrics"]["slant"]) > 100
+
+
+def _masks(font_file, text="HAMBURGEFONTS"):
+    import numpy as np
+    from backend.fontlib import _masks as render_masks
+    return render_masks(os.path.join(FONT_DIR, font_file))
+
+
+def test_shape_rank_finds_source_font_overall():
+    from backend.tracing import measure
+    for file, name in [("Lobster-Regular.ttf", "Lobster"), ("CourierPrime-Regular.ttf", "Courier Prime"), ("Oswald.ttf", "Oswald")]:
+        m = _masks(file)
+        r = rank_similar(measure(m), m)
+        best = max((e for v in r.values() for e in v), key=lambda e: e["score"])
+        assert best["name"] == name and best["score"] > 0.9, (name, best)
+
+
+def test_shape_rank_beats_metrics_alone_for_similar_weight_fonts():
+    from backend.tracing import measure
+    m = _masks("Pacifico-Regular.ttf")
+    r = rank_similar(measure(m), m)
+    assert r["script"][0]["name"] == "Pacifico"

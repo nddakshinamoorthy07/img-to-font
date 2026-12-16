@@ -25,7 +25,8 @@ def analyze(img: np.ndarray) -> dict:
     found = scan_letters(img)
     if len(found) < MIN_LETTERS:
         raise TooFewLetters(rank_similar(_average_metrics()))
-    metrics = measure({d["char"]: d["mask"] for d in found})
+    masks = {d["char"]: d["mask"] for d in found}
+    metrics = measure(masks)
     tall = [d["box"][3] for d in found if d["char"] in UPPER] or [max(d["box"][3] for d in found)]
     cap_px = float(np.median(tall))
     base = float(np.median([d["box"][1] + d["box"][3] for d in found if d["char"] not in DESCENDERS]
@@ -35,7 +36,7 @@ def analyze(img: np.ndarray) -> dict:
     for d in found:
         g = trace_glyph(d["mask"], scale, d["box"][1] - base)
         glyphs[d["char"]] = {**g, "source": "traced"}
-    similar = rank_similar(metrics)
+    similar = rank_similar(metrics, masks)
     best = max((e for v in similar.values() for e in v), key=lambda e: e["score"])
     font = next(f for f in load_catalog() if f["file"] == best["file"])
     for ch in FULL:
