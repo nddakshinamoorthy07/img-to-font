@@ -1,21 +1,49 @@
-"""Render known text with a font NOT bundled, check the pipeline recovers most letters. Run: python tests/test_pipeline.py"""
-import io, os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from PIL import Image, ImageDraw, ImageFont
-import app as A
+import builtins
+from fastapi.testclient import TestClient
+from backend.app import app
+from backend.fontlib import FULL
+from tests.conftest import TEXT
 
-def png(text, font="C:/Windows/Fonts/arial.ttf", size=120):
-    img = Image.new("RGB", (1500, 260), "#f4ead5")
-    ImageDraw.Draw(img).text((30, 40), text, font=ImageFont.truetype(font, size), fill="#2a4d8f")
-    b = io.BytesIO(); img.save(b, "PNG"); return b.getvalue()
+client = TestClient(app)
 
-c = A.app.test_client()
-r = c.post("/api/analyze", data={"image": (io.BytesIO(png("Hello World Fonts 123")), "a.png")})
-j = r.get_json(); print(r.status_code, {k: j[k] for k in ("settings", "borrowedFrom", "tracedCount", "ink", "bg")} if r.status_code == 200 else j)
-assert r.status_code == 200 and j["tracedCount"] >= 8
-traced = sorted(k for k, g in j["glyphs"].items() if g["traced"]); print("traced:", "".join(traced))
-assert len(j["glyphs"]) > 60 and j["glyphs"]["z"]["d"]
-# bad inputs fail clearly
-assert c.post("/api/analyze", data={"image": (io.BytesIO(b"nope"), "a.png")}).status_code == 422
-assert c.post("/api/analyze", data={"image": (io.BytesIO(png(".")), "a.png")}).status_code == 422
-print("ok")
+
+def post(png):
+    return client.post("/api/analyze", files={"image": ("a.png", png)})
+
+
+def test_full_alphabet_present(lettering_png):
+    r = post(lettering_png)
+    assert r.status_code == 200
+    assert set(FULL) <= set(r.json()["glyphs"])
+
+
+def test_source_flags(lettering_png):
+    g = post(lettering_png).json()["glyphs"]
+    traced = {c for c, v in g.items() if v["source"] == "traced"}
+    assert traced <= set(TEXT) and len(traced) >= 8
+    assert sum(v["source"] == "borrowed" for v in g.values()) >= 20
+
+
+def test_too_few_letters_422_still_returns_similar(blank_png):
+    r = post(blank_png)
+    assert r.status_code == 422
+    j = r.json()
+    assert j["error"] == "too_few_letters" and j["similar"]
+
+
+def test_nothing_written_to_disk(lettering_png, monkeypatch):
+    real = builtins.open
+
+    def guard(f, mode="r", *a, **k):
+        assert not any(c in mode for c in "wax+"), f"write attempted: {f}"
+        return real(f, mode, *a, **k)
+
+    monkeypatch.setattr(builtins, "open", guard)
+    assert post(lettering_png).status_code == 200
+
+
+def test_palette_and_settings_present(lettering_png):
+    j = post(lettering_png).json()
+    assert len(j["palette"]) >= 2 and j["palette"][0]["hex"].startswith("#")
+    assert set(j["settings"]) == {"weight", "slant", "width", "letterSpacing", "lineHeight"}
+    assert j["similar"]
