@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image to Font</title>
+<style>
+  :root { --ink:#1b1b1f; --mute:#6b6b76; --line:#e2e2e8; --accent:#5b4bdb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; color:var(--ink); background:#f6f6f9; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  .notice { color:var(--mute); font-size:13px; margin-bottom:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  button, .btn { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #err { color:#b00020; margin-top:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+  .chip { width:36px; height:36px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--line); padding:0; }
+  .chip[aria-pressed=true] { box-shadow:0 0 0 2px var(--accent); }
+  textarea { width:100%; min-height:80px; font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; }
+  #stage { border-radius:8px; overflow:hidden; margin:12px 0; }
+  #stage svg { display:block; width:100%; height:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:6px; }
+  .cell { border:1px solid var(--line); border-radius:6px; text-align:center; padding:2px; }
+  .cell.borrowed { background:#f3f3f7; border-style:dashed; }
+  .cell svg { width:100%; height:40px; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; margin:0; }
+  dt { color:var(--mute); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Image to Font</h1>
+  <p class="notice">Generated fonts are for preview and inspiration. You are responsible for having the rights to the lettering in your source image. Images are processed in memory and not stored.</p>
+
+  <div class="card">
+    <label for="file"><strong>Upload an image</strong> (PNG or JPG, up to 10 MB; clean, high-contrast lettering works best)</label><br>
+    <div class="row" style="margin-top:8px">
+      <input id="file" type="file" accept="image/png,image/jpeg">
+      <button id="go">Build font</button>
+    </div>
+    <div id="err" role="alert"></div>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card">
+      <div class="row">
+        <strong>Colours</strong>
+        <span class="muted">text:</span><div class="chips" id="fgChips"></div>
+        <span class="muted">background:</span><div class="chips" id="bgChips"></div>
+      </div>
+      <label for="txt"><strong>Your text</strong></label>
+      <textarea id="txt">The quick brown fox jumps over the lazy dog</textarea>
+      <label><input type="checkbox" id="mark"> Mark borrowed letters (not traced from your image)</label>
+      <div id="stage"></div>
+      <div class="row">
+        <button id="exSvg">Export SVG</button>
+        <button id="exPng">Export PNG</button>
+        <button id="cpPal">Copy palette</button>
+        <span id="msg" role="status"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Text settings</strong>
+      <dl id="settings"></dl>
+    </div>
+
+    <div class="card">
+      <strong>Alphabet</strong> <span class="notice">solid = traced from your image, dashed = borrowed or, for textured images, cleaned from <span id="from"></span></span>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+let R = null, fg = "#000000", bg = "#ffffff";
+const $ = id => document.getElementById(id);
+
+$("go").onclick = async () => {
+  const f = $("file").files[0];
+  $("err").textContent = "";
+  if (!f) { $("err").textContent = "Choose an image first."; return; }
+  $("go").disabled = true; $("go").textContent = "Working…";
+  try {
+    const fd = new FormData(); fd.append("image", f);
+    const res = await fetch("/api/analyze", { method: "POST", body: fd });
+    const j = await res.json().catch(() => ({ error: "Server error." }));
+    if (!res.ok) throw new Error(j.error || "Server error.");
+    R = j; show();
+  } catch (e) { $("err").textContent = e.message; }
+  $("go").disabled = false; $("go").textContent = "Build font";
+};
+
+function chips(el, onPick, current) {
+  el.innerHTML = "";
+  const all = [R.ink, R.bg, "#000000", "#ffffff", ...R.palette.flatMap(p => [p.hex, p.light, p.dark]).filter(Boolean)];
+  [...new Set(all)].forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.style.background = c; b.title = c; b.setAttribute("aria-label", c);
+    b.setAttribute("aria-pressed", c === current);
+    b.onclick = () => { onPick(c); show(true); };
+    el.appendChild(b);
+  });
+}
+
+function glyphSvg(ch, fill) { return `<path d="${R.glyphs[ch].d}" fill="${fill}" fill-rule="evenodd"/>`; }
+
+function layout() {
+  const lh = R.settings.lineHeight * R.em, mark = $("mark").checked;
+  let out = "", x = 0, y = 0, maxX = 0, lines = 1;
+  for (const ch of $("txt").value) {
+    if (ch === "\n") { maxX = Math.max(maxX, x); x = 0; y += lh; lines++; continue; }
+    const g = R.glyphs[ch];
+    if (!g) { x += R.em * 0.3; continue; }
+    if (g.d) {
+      const borrowed = !g.traced;
+      const fill = mark && borrowed ? "#d33" : fg;
+      const stroke = borrowed && R.embolden ? ` stroke="${fill}" stroke-width="${R.embolden}" stroke-linejoin="round"` : "";
+      out += `<path transform="translate(${x} ${y})" d="${g.d}" fill="${fill}" fill-rule="evenodd"${stroke}/>`;
+    }
+    x += g.adv + 0;
+  }
+  maxX = Math.max(maxX, x);
+  const pad = R.em * 0.3, top = -R.em * 0.9;
+  const w = Math.max(maxX, R.em) + pad * 2, h = (lines - 1) * lh + R.em * 1.4 + pad;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${top - pad / 2} ${w} ${h}" width="${w / 2}" height="${h / 2}"><rect x="${-pad}" y="${top - pad / 2}" width="${w}" height="${h}" fill="${bg}"/>${out}</svg>`;
+}
+
+function show(keep) {
+  $("result").classList.remove("hidden");
+  if (!keep) { fg = R.ink; bg = R.bg; }
+  chips($("fgChips"), c => fg = c, fg);
+  chips($("bgChips"), c => bg = c, bg);
+  $("stage").innerHTML = layout();
+  $("from").textContent = R.borrowedFrom;
+  const s = R.settings;
+  $("settings").innerHTML = `<dt>Weight</dt><dd>${s.weight} (stroke ${s.strokeUnits}/1000 em)</dd>
+    <dt>Slant</dt><dd>${s.slantDeg}°</dd>
+    <dt>Letter spacing</dt><dd>${s.letterSpacing} em</dd>
+    <dt>Line height</dt><dd>${s.lineHeight} em</dd>
+    <dt>Traced letters</dt><dd>${R.tracedCount}</dd>`;
+  $("grid").innerHTML = Object.keys(R.glyphs).filter(c => c !== " ").sort().map(c => {
+    const g = R.glyphs[c];
+    return `<div class="cell ${g.traced ? "" : "borrowed"}" title="${g.traced ? "traced from your image" : g.fitted ? "cleaned: closest font, fitted to your letter's size" : "borrowed"}">
+      <svg viewBox="${-50} ${-R.em * 0.85} ${g.adv + 100} ${R.em * 1.2}">${glyphSvg(c, "#1b1b1f")}</svg></div>`;
+  }).join("");
+}
+$("txt").oninput = () => R && ($("stage").innerHTML = layout());
+$("mark").onchange = $("txt").oninput;
+
+function flash(t) { $("msg").textContent = t; setTimeout(() => $("msg").textContent = "", 2000); }
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("exSvg").onclick = () => download(new Blob([layout()], { type: "image/svg+xml" }), "text.svg");
+$("exPng").onclick = () => {
+  const svg = layout(), img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"), sc = 2;
+    c.width = img.width * sc; c.height = img.height * sc;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => download(b, "text.png"));
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+};
+$("cpPal").onclick = async () => {
+  const hex = [...new Set(R.palette.flatMap(p => [p.hex, p.light, p.dark]).filter(Boolean))].join("\n");
+  try { await navigator.clipboard.writeText(hex); flash("Copied."); } catch { flash("Copy blocked by browser."); }
+};
+</script>
+</body>
+</html>

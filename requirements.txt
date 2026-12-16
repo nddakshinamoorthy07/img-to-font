@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+python-multipart
+opencv-python-headless
+numpy
+potracer
+scikit-learn
+Pillow
+fonttools
+pytest
+httpx
