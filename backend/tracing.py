@@ -6,12 +6,14 @@ EM = 1000
 BEARING = 60
 
 
-def trace_glyph(mask: np.ndarray) -> dict:
-    """Mask (255 = ink, tight crop) -> SVG path d, y-down, scaled so the glyph is EM tall."""
+def trace_glyph(mask: np.ndarray, scale: float | None = None, y_offset: float = 0.0) -> dict:
+    """Mask (255 = ink, tight crop) -> SVG path d, y-down.
+    Default: scaled so the glyph is EM tall, top at y=0. With `scale` (units per px) and `y_offset`
+    (px from the baseline to the mask's top edge, negative = above), glyphs share one baseline at y=0."""
     h, w = mask.shape
-    s = EM / h
+    s = EM / h if scale is None else scale
     padded = np.pad(mask > 0, 2)  # keep ink off the border; potracer treats False (dark) as ink, hence the ~ below
-    f = lambda p: "%.1f %.1f" % ((p.x - 2) * s, (p.y - 2) * s)
+    f = lambda p: "%.1f %.1f" % ((p.x - 2) * s, (p.y - 2 + y_offset) * s)
     d = []
     for curve in potrace.Bitmap(~padded).trace(turdsize=2):
         d.append("M" + f(curve.start_point))
