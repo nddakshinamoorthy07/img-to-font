@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image to Font</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Image to Font</h1>
+  <p class="notice">Generated fonts are for preview and inspiration. You are responsible for having the rights to any lettering you upload.</p>
+</header>
+<main>
+  <section id="upload">
+    <label class="drop">Upload an image of lettering (PNG or JPG, up to 10 MB)
+      <input type="file" id="file" accept="image/png,image/jpeg"></label>
+    <p id="status" role="status"></p>
+  </section>
+  <section id="work" hidden>
+    <div class="cols">
+      <div>
+        <h2>Your text</h2>
+        <textarea id="text" rows="3">Type your own text here</textarea>
+        <div id="fontmode" class="tabs"></div>
+        <div id="preview"></div>
+        <div class="actions">
+          <button id="export-png">Export PNG</button>
+          <button id="export-svg">Export SVG</button>
+        </div>
+      </div>
+      <aside>
+        <h2>Palette</h2>
+        <p class="hint">Click a swatch: sets text colour. Shift-click: sets background. Ctrl-click: copies the hex code.</p>
+        <div id="palette" class="swatches"></div>
+        <h2>Settings</h2>
+        <dl id="settings"></dl>
+        <h2>Similar fonts</h2>
+        <div id="cats" class="tabs"></div>
+        <ul id="fonts"></ul>
+        <h2>Letters</h2>
+        <p class="hint">Solid = traced from your image. Dashed = borrowed from <span id="borrowed"></span>.</p>
+        <div id="legend"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+<script src="/editor.js"></script>
+</body>
+</html>

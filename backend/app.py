@@ -2,6 +2,7 @@ import os
 
 from fastapi import FastAPI, File, UploadFile
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.limits import UploadError, validate_upload
 from backend.pipeline import TooFewLetters, analyze
@@ -20,3 +21,7 @@ async def analyze_route(image: UploadFile = File(...)):
         return analyze(img)
     except TooFewLetters as e:
         return JSONResponse({"error": "too_few_letters", "similar": e.similar}, status_code=422)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app.mount("/fonts", StaticFiles(directory=os.path.join(ROOT, "backend", "fonts")))
+app.mount("/", StaticFiles(directory=os.path.join(ROOT, "frontend"), html=True))
